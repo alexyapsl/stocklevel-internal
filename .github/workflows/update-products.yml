@@ -5,6 +5,9 @@ on:
     description: 'Manually update products.json from Google Sheet'
   repository_dispatch:
     types: [update-products]
+  schedule:
+    # Self-update every 30 min (independent of external dispatch triggers)
+    - cron: '*/30 * * * *'
 
 jobs:
   update:
