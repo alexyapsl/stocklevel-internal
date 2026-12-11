@@ -12,10 +12,12 @@
     .stock-low { background-color: #dcfce7; color: #166534; }
     .stock-medium { background-color: #fef9c3; color: #713f12; }
     .stock-high { background-color: #fee2e2; color: #991b1b; }
+    .stock-unknown { background-color: #f3f4f6; color: #4b5563; }
     .status-dot { display: inline-block; width: 10px; height: 10px; border-radius: 9999px; margin-right: 6px; }
     .status-dot.green { background-color: #22c55e; }
     .status-dot.yellow { background-color: #eab308; }
     .status-dot.red { background-color: #ef4444; }
+    .status-dot.grey { background-color: #9ca3af; }
     th, td { padding: 10px 14px; text-align: left; border-bottom: 1px solid #e5e7eb; }
     th { background-color: #f9fafb; font-weight: 600; color: #374151; }
     tr:hover { background-color: #f9fafb; }
@@ -215,6 +217,10 @@
   <script>
     const JSON_URL = "data/products.json";
     const API_BASE = "https://p1-sms-api-cdn.shop.samsung.com/hk/servicesv2/getSimpleProductsInfo";
+    // Z- SKUs (service/free-gift style codes) are not indexed by getSimpleProductsInfo;
+    // the OCC product detail endpoint is the only place that reports their stock.
+    // NOTE: SKU must stay raw in the path — URL-encoding the '/' (e.g. Z-WMN-B16FB/RU) returns 404.
+    const Z_PRODUCT_API = "https://shop.samsung.com/tokocommercewebservices/v2/hk/products";
     const SKU_REF_URL = "https://sehk-magic.pages.dev/public/data/sku-ref.csv";
     const MAX_SKUS_PER_CALL = 4;
 
@@ -263,7 +269,7 @@
 
     async function loadSkuRef() {
       try {
-        const resp = await fetch(SKU_REF_URL, { cache: "no-cache" });
+        const resp = await fetch(`${SKU_REF_URL}?t=${Date.now()}`, { cache: "no-cache" });
         if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
         const rows = parseCsv(await resp.text());
 
@@ -463,13 +469,40 @@
       document.getElementById("sku-count").textContent = `${count} SKUs`;
     }
 
+    // Fetch stock for a single Z- SKU via the OCC product detail endpoint.
+    async function fetchZProductStock(sku) {
+      try {
+        const url = `${Z_PRODUCT_API}/${sku}/**?t=${Date.now()}`;
+        const response = await fetch(url, { cache: "no-store" });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const json = await response.json();
+        const lvl = json && json.stock ? json.stock.stockLevel : null;
+        return {
+          productCode: sku,
+          stockLevel: (lvl === null || lvl === undefined) ? "—" : lvl,
+          shippingETA: "—"
+        };
+      } catch (e) {
+        console.error("Z- product fetch failed:", sku, e);
+        return { productCode: sku, stockLevel: "—", shippingETA: "—" };
+      }
+    }
+
     async function fetchStockData(skus, bustCache = true) {
       if (!skus.length) return [];
       const results = [];
-      const cacheBuster = bustCache ? `&_=${Date.now()}` : "";
+      const cacheBuster = bustCache ? `&t=${Date.now()}` : "";
 
-      for (let i = 0; i < skus.length; i += MAX_SKUS_PER_CALL) {
-        const batch = skus.slice(i, i + MAX_SKUS_PER_CALL);
+      // Z- SKUs are invisible to getSimpleProductsInfo — route them to the detail endpoint.
+      const zSkus = skus.filter(s => s.toUpperCase().startsWith("Z-"));
+      const normalSkus = skus.filter(s => !s.toUpperCase().startsWith("Z-"));
+      if (zSkus.length) {
+        const zResults = await Promise.all(zSkus.map(fetchZProductStock));
+        results.push(...zResults);
+      }
+
+      for (let i = 0; i < normalSkus.length; i += MAX_SKUS_PER_CALL) {
+        const batch = normalSkus.slice(i, i + MAX_SKUS_PER_CALL);
         const params = batch.map(sku => `productCodes=${sku}`).join("&");
         const url = `${API_BASE}?${params}${cacheBuster}`;
 
@@ -540,14 +573,27 @@
       resultEl.innerHTML = `<div class="text-sm text-gray-400">Querying Samsung API for ${sku}...</div>`;
 
       try {
-        const url = `${API_BASE}?productCodes=${encodeURIComponent(sku)}&_=${Date.now()}`;
+        let item;
+        if (sku.startsWith("Z-")) {
+          // Z- SKUs: not indexed by getSimpleProductsInfo — use the product detail endpoint
+          const z = await fetchZProductStock(sku);
+          item = {
+            productCode: sku,
+            stockLevel: z.stockLevel === "—" ? null : z.stockLevel,
+            shippingETA: null,
+            backOrderMessage: null,
+            resultCode: "0000"
+          };
+        } else {
+        const url = `${API_BASE}?productCodes=${encodeURIComponent(sku)}&t=${Date.now()}`;
         const response = await fetch(url, {
           cache: "no-store",
           headers: { "Cache-Control": "no-cache, no-store, must-revalidate", "Pragma": "no-cache" }
         });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const json = await response.json();
-        const item = (json.productDatas || []).find(d => d.productCode === sku) || (json.productDatas || [])[0];
+        item = (json.productDatas || []).find(d => d.productCode === sku) || (json.productDatas || [])[0];
+        }
 
         if (!item || (item.resultCode && item.resultCode !== "0000")) {
           const msg = item && item.resultMessage ? item.resultMessage : `${sku} not found in Samsung HK shop.`;
@@ -565,7 +611,7 @@
         if (raw === null || raw === undefined) {
           const statusText = item.stockLevelStatusDisplay || item.stockLevelStatus || "Unknown";
           stockDisplay = statusText;
-          style = { bg: "stock-medium", dot: "yellow" };
+          style = { bg: "stock-unknown", dot: "grey" };
         } else {
           const level = parseInt(raw);
           stockDisplay = level === 0 ? "OUT OF STOCK" : level;
@@ -651,7 +697,7 @@
           let stockDisplay, style;
           if (rawLvl === null || rawLvl === undefined || rawLvl === "—" || isNaN(lvl)) {
             stockDisplay = "Unknown";
-            style = { bg: "stock-medium", dot: "yellow" };
+            style = { bg: "stock-unknown", dot: "grey" };
           } else {
             stockDisplay = lvl === 0 ? "OUT OF STOCK" : lvl;
             style = getStockClass(lvl);
@@ -685,9 +731,10 @@
       products.forEach(product => {
         const stockInfo = stockMap[product.sku] || { stockLevel: "—", shippingETA: "—" };
         const raw = stockInfo.stockLevel;
-        const stockLevel = (raw === "—" || raw === null || raw === undefined) ? 0 : parseInt(raw);
-        const style = getStockClass(stockLevel);
-        const displayStock = (stockLevel === 0) ? "OUT OF STOCK" : stockLevel;
+        const isUnknown = (raw === "—" || raw === null || raw === undefined || isNaN(parseInt(raw)));
+        const stockLevel = isUnknown ? NaN : parseInt(raw);
+        const style = isUnknown ? { bg: "stock-unknown", dot: "grey" } : getStockClass(stockLevel);
+        const displayStock = isUnknown ? "Unknown" : (stockLevel === 0 ? "OUT OF STOCK" : stockLevel);
         const row = document.createElement("tr");
         row.innerHTML = `
           <td class="font-mono text-xs text-gray-500 freeze-col">${product.sku}</td>
@@ -712,9 +759,10 @@
       products.forEach(product => {
         const stockInfo = stockMap[product.sku] || { stockLevel: "—", shippingETA: "—" };
         const raw = stockInfo.stockLevel;
-        const stockLevel = (raw === "—" || raw === null || raw === undefined) ? 0 : parseInt(raw);
-        const style = getStockClass(stockLevel);
-        const displayStock = (stockLevel === 0) ? "OUT OF STOCK" : stockLevel;
+        const isUnknown = (raw === "—" || raw === null || raw === undefined || isNaN(parseInt(raw)));
+        const stockLevel = isUnknown ? NaN : parseInt(raw);
+        const style = isUnknown ? { bg: "stock-unknown", dot: "grey" } : getStockClass(stockLevel);
+        const displayStock = isUnknown ? "Unknown" : (stockLevel === 0 ? "OUT OF STOCK" : stockLevel);
         const etaText = stockInfo.shippingETA && stockInfo.shippingETA !== "—" ? stockInfo.shippingETA : "—";
 
         const card = document.createElement("div");
@@ -756,7 +804,8 @@
       if (stockFilter) {
         filtered = filtered.filter(p => {
           const info = cachedStockMap[p.sku];
-          const level = info && info.stockLevel !== "—" ? parseInt(info.stockLevel) : 0;
+          const rawLvl = info ? info.stockLevel : null;
+          const level = (rawLvl === "—" || rawLvl === null || rawLvl === undefined) ? NaN : parseInt(rawLvl);
           if (stockFilter === "in") return level >= 1;
           if (stockFilter === "low") return level >= 1 && level <= 10;
           if (stockFilter === "out") return level === 0;
@@ -829,7 +878,7 @@
 
       try {
         // Bust cache on initial load too (helps after hard refresh)
-        const res = await fetch(`${JSON_URL}?v=${Date.now()}`, { cache: "no-store" });
+        const res = await fetch(`${JSON_URL}?t=${Date.now()}`, { cache: "no-store" });
         if (!res.ok) throw new Error("Failed to load products.json");
         const products = await res.json();
         cachedProducts = products;
@@ -920,7 +969,8 @@
       if (stockFilter) {
         filtered = filtered.filter(p => {
           const info = cachedStockMap[p.sku];
-          const level = info && info.stockLevel !== "—" ? parseInt(info.stockLevel) : 0;
+          const rawLvl = info ? info.stockLevel : null;
+          const level = (rawLvl === "—" || rawLvl === null || rawLvl === undefined) ? NaN : parseInt(rawLvl);
           if (stockFilter === "in") return level >= 1;
           if (stockFilter === "low") return level >= 1 && level <= 10;
           if (stockFilter === "out") return level === 0;
@@ -970,8 +1020,8 @@
       const rows = currentFiltered.map(p => {
         const info = cachedStockMap[p.sku] || { stockLevel: "—", shippingETA: "—" };
         const raw = info.stockLevel;
-        const stockLevel = (raw === "—" || raw === null || raw === undefined) ? 0 : parseInt(raw);
-        const displayStock = (stockLevel === 0) ? "OUT OF STOCK" : stockLevel;
+        const isUnknown = (raw === "—" || raw === null || raw === undefined || isNaN(parseInt(raw)));
+        const displayStock = isUnknown ? "Unknown" : (parseInt(raw) === 0 ? "OUT OF STOCK" : parseInt(raw));
         return {
           SKU: p.sku,
           "Product Name": p.name,
