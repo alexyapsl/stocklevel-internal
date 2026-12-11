@@ -226,6 +226,7 @@
 
     let cachedProducts = [];
     let cachedStockMap = {};
+    let lastLookupRows = []; // rows of the most recent lookup render, for search-result export
 
     // SKU reference (SKU <-> product name) from sehk-magic CSV.
     // If it fails to load, lookup silently falls back to SKU-only mode.
@@ -628,7 +629,9 @@
         const known = cachedProducts.find(p => p.sku.toUpperCase() === sku);
         const name = (refName && refName.trim()) || (known ? known.name : null) || item.productName || item.name || "Not in tracked product list";
 
-        resultEl.innerHTML = `
+        lastLookupRows = [{ SKU: sku, "Product Name": name, "Stock Level": String(stockDisplay), "Shipping ETA": eta }];
+
+        resultEl.innerHTML = lookupExportButtons() + `
           <div class="flex flex-col md:flex-row md:items-center gap-y-3 gap-x-6">
             <div class="min-w-0">
               <div class="font-mono text-xs text-gray-500">${sku}</div>
@@ -680,6 +683,12 @@
         });
         const ok = rows.filter(r => !r.error);
         const bad = rows.filter(r => r.error);
+        // Capture rows for search-result export (same order as rendered)
+        lastLookupRows = [...ok, ...bad].map(r => r.error
+          ? { SKU: r.sku, "Product Name": r.name, "Stock Level": `Error: ${r.error}`, "Shipping ETA": "—" }
+          : { SKU: r.sku, "Product Name": r.name,
+              "Stock Level": (r.stock === null || r.stock === undefined || r.stock === "—" || isNaN(parseInt(r.stock))) ? "Unknown" : (parseInt(r.stock) === 0 ? "OUT OF STOCK" : String(parseInt(r.stock))),
+              "Shipping ETA": r.eta || "—" });
         const truncated = totalMatches > items.length;
         const header = `<div class="text-xs text-gray-400 mb-3">${items.length}${truncated ? ` of ${totalMatches}` : ""} matches for "${escapeHtml(query)}"${truncated ? ` — <span class="text-gray-500">refine your search to narrow down</span>` : ""}</div>`;
         const renderRow = r => {
@@ -716,7 +725,7 @@
             </div>
           </div>`;
         };
-        resultEl.innerHTML = header + ok.map(renderRow).join("") + bad.map(renderRow).join("");
+        resultEl.innerHTML = lookupExportButtons() + header + ok.map(renderRow).join("") + bad.map(renderRow).join("");
       } catch (e) {
         resultEl.innerHTML = `<div class="text-sm text-red-500">Batch lookup failed: ${escapeHtml(e.message)}</div>`;
       } finally {
@@ -1030,6 +1039,12 @@
         };
       });
 
+      downloadRows(rows, format, "stock_export");
+    }
+
+    // Shared CSV/XLSX writer for both tracked-list and search-result exports
+    function downloadRows(rows, format, baseName) {
+      const stamp = new Date().toISOString().slice(0,10);
       if (format === "csv") {
         const headers = Object.keys(rows[0]);
         const csvContent = [
@@ -1040,7 +1055,7 @@
         const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
         const link = document.createElement("a");
         link.href = URL.createObjectURL(blob);
-        link.download = `stock_export_${new Date().toISOString().slice(0,10)}.csv`;
+        link.download = `${baseName}_${stamp}.csv`;
         link.click();
       }
 
@@ -1048,8 +1063,24 @@
         const ws = XLSX.utils.json_to_sheet(rows);
         const wb = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(wb, ws, "Stock");
-        XLSX.writeFile(wb, `stock_export_${new Date().toISOString().slice(0,10)}.xlsx`);
+        XLSX.writeFile(wb, `${baseName}_${stamp}.xlsx`);
       }
+    }
+
+    // Small export buttons rendered inside the lookup result panel
+    function lookupExportButtons() {
+      return `<div class="flex justify-end gap-x-2 mb-3">
+        <button onclick="exportLookupResults('csv')" class="px-3 py-1.5 bg-white border border-gray-200 hover:bg-gray-50 text-gray-600 rounded-lg text-xs font-medium transition-colors">↓ CSV</button>
+        <button onclick="exportLookupResults('xlsx')" class="px-3 py-1.5 bg-white border border-gray-200 hover:bg-gray-50 text-gray-600 rounded-lg text-xs font-medium transition-colors">↓ Excel</button>
+      </div>`;
+    }
+
+    function exportLookupResults(format) {
+      if (!lastLookupRows.length) {
+        alert("No search results to export.");
+        return;
+      }
+      downloadRows(lastLookupRows, format, "search_export");
     }
 
     window.onload = () => {
