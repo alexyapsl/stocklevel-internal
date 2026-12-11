@@ -151,12 +151,17 @@
         </div>
       </div>
 
-      <!-- SKU Lookup -->
-      <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 mb-4">
+      <!-- SKU Lookup (ad-hoc search zone) -->
+      <h2 class="flex items-center gap-x-2 text-sm font-semibold text-gray-700 mb-2 px-1">
+        <span>🔎</span> SKU Lookup
+        <span class="text-[11px] font-normal text-gray-400">ad-hoc search — results are not saved</span>
+      </h2>
+      <div class="bg-blue-50/60 border border-blue-100 rounded-2xl p-4 mb-6">
         <div class="flex flex-col md:flex-row gap-3">
           <div class="relative flex-1">
+            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm pointer-events-none">🔍</span>
             <input type="text" id="sku-lookup-input"
-              class="w-full px-4 py-2 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+              class="w-full pl-9 pr-4 py-2 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm bg-white"
               placeholder="Enter SKU or product name for live lookup (e.g. Galaxy Z Fold8)..."
               autocomplete="off">
             <div id="sku-suggestions" class="hidden absolute left-0 right-0 top-full mt-1 bg-white border border-gray-200 rounded-xl shadow-lg z-50 overflow-hidden max-h-80 overflow-y-auto"></div>
@@ -169,11 +174,15 @@
         <div id="sku-lookup-result" class="hidden mt-4"></div>
       </div>
 
+      <!-- Tracked products zone -->
+      <h2 class="flex items-center gap-x-2 text-sm font-semibold text-gray-700 mb-2 px-1">
+        <span>📋</span> Tracked Products
+      </h2>
       <!-- Search + Filters -->
       <div class="flex flex-col md:flex-row gap-3 mb-4">
         <input type="text" id="search-input"
           class="flex-1 px-4 py-2 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
-          placeholder="Filter the tracked product list below"
+          placeholder="Filter tracked list…"
           oninput="applyFilters()">
 
         <select id="filter-stock" onchange="applyFilters()"
