@@ -22,6 +22,12 @@
     th { background-color: #f9fafb; font-weight: 600; color: #374151; }
     tr:hover { background-color: #f9fafb; }
     .last-updated { font-size: 12px; color: #6b7280; }
+    .spinner {
+      display: inline-block; width: 12px; height: 12px;
+      border: 2px solid #d1d5db; border-top-color: #4b5563;
+      border-radius: 50%; animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
 
     /* Horizontal scroll container */
     .table-container {
@@ -116,38 +122,9 @@
           <p class="text-sm text-gray-500 mt-1">Samsung HK — Internal Tool</p>
         </div>
         
-        <div class="flex items-center gap-x-3">
-          <div class="text-right hidden md:block">
-            <div class="last-updated" id="last-updated">Last updated: —</div>
-            <div class="text-[10px] text-gray-400" id="sku-count"></div>
-          </div>
-          
-          <button onclick="refreshData()"
-            class="px-4 py-2 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 rounded-xl text-sm font-medium flex items-center gap-x-2 transition-colors">
-            <span>⟳</span>
-            <span>Refresh</span>
-          </button>
-
-          <!-- Export Dropdown -->
-          <div class="relative inline-block text-left">
-            <button onclick="toggleExportMenu(event)"
-              class="px-4 py-2 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 rounded-xl text-sm font-medium flex items-center gap-x-2 transition-colors">
-              <span>↓</span>
-              <span>Export</span>
-            </button>
-            <div id="export-menu" class="hidden absolute right-0 mt-2 w-44 bg-white border border-gray-200 rounded-xl shadow-lg z-50 py-1">
-              <button onclick="exportData('csv'); hideExportMenu()" 
-                class="w-full px-4 py-2.5 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-x-2">
-                <span>📄</span>
-                <span>Download CSV</span>
-              </button>
-              <button onclick="exportData('xlsx'); hideExportMenu()" 
-                class="w-full px-4 py-2.5 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-x-2">
-                <span>📈</span>
-                <span>Download Excel</span>
-              </button>
-            </div>
-          </div>
+        <div class="text-right">
+          <div class="last-updated" id="last-updated">Last updated: —</div>
+          <div class="text-[10px] text-gray-400" id="sku-count"></div>
         </div>
       </div>
 
@@ -175,15 +152,52 @@
       </div>
 
       <!-- Tracked products zone -->
-      <h2 class="flex items-center gap-x-2 text-sm font-semibold text-gray-700 mb-2 px-1">
-        <span>📋</span> Tracked Products
-      </h2>
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2 px-1">
+        <h2 class="flex items-center gap-x-2 text-sm font-semibold text-gray-700">
+          <span>📋</span> Tracked Products
+          <span class="text-[11px] font-normal text-gray-400">your saved list — live stock</span>
+        </h2>
+        <div class="flex items-center gap-x-2">
+          <button onclick="refreshData()" id="refresh-btn"
+            class="px-3 py-1.5 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 rounded-xl text-xs font-medium flex items-center gap-x-2 transition-colors disabled:opacity-60">
+            <span id="refresh-icon">⟳</span>
+            <span id="refresh-label">Refresh</span>
+          </button>
+          <!-- Export Dropdown (tracked list only) -->
+          <div class="relative inline-block text-left">
+            <button onclick="toggleExportMenu(event)"
+              class="px-3 py-1.5 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 rounded-xl text-xs font-medium flex items-center gap-x-2 transition-colors">
+              <span>↓</span>
+              <span>Export</span>
+            </button>
+            <div id="export-menu" class="hidden absolute right-0 mt-2 w-44 bg-white border border-gray-200 rounded-xl shadow-lg z-50 py-1">
+              <button onclick="exportData('csv'); hideExportMenu()"
+                class="w-full px-4 py-2.5 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-x-2">
+                <span>📄</span>
+                <span>Download CSV</span>
+              </button>
+              <button onclick="exportData('xlsx'); hideExportMenu()"
+                class="w-full px-4 py-2.5 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-x-2">
+                <span>📈</span>
+                <span>Download Excel</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- Tracked zone panel -->
+      <div class="bg-white border border-gray-200 rounded-2xl p-4 mb-6">
       <!-- Search + Filters -->
       <div class="flex flex-col md:flex-row gap-3 mb-4">
-        <input type="text" id="search-input"
-          class="flex-1 px-4 py-2 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
-          placeholder="Filter tracked list…"
-          oninput="applyFilters()">
+        <div class="relative flex-1">
+          <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+          </span>
+          <input type="text" id="search-input"
+            class="w-full pl-9 pr-4 py-2 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-gray-400 text-sm bg-gray-50"
+            placeholder="Filter this list by product name…"
+            oninput="applyFilters()">
+        </div>
 
         <select id="filter-stock" onchange="applyFilters()"
           class="px-4 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
@@ -200,7 +214,7 @@
       </div>
 
       <!-- Table (desktop) -->
-      <div id="table-container" class="table-container bg-white rounded-2xl shadow-sm border border-gray-100 overflow-x-auto">
+      <div id="table-container" class="table-container rounded-xl border border-gray-100 overflow-x-auto bg-white">
         <table id="desktop-table" class="w-full min-w-[800px]">
           <thead>
             <tr>
@@ -216,6 +230,7 @@
 
       <!-- Mobile cards container -->
       <div id="mobile-cards" class="md:hidden"></div>
+      </div><!-- /tracked zone panel -->
 
       <div class="mt-4 text-[11px] text-gray-400 px-1">
         Data source: Samsung Shop API • Values are live at time of refresh
@@ -422,6 +437,45 @@
       return { bg: "stock-low",    dot: "green" };
     }
 
+    // Unified stock display shared by tracked table, mobile cards, and lookup results
+    function computeStockDisplay(raw) {
+      const isUnknown = (raw === "—" || raw === null || raw === undefined || isNaN(parseInt(raw)));
+      const stockLevel = isUnknown ? NaN : parseInt(raw);
+      const style = isUnknown ? { bg: "stock-unknown", dot: "grey" } : getStockClass(stockLevel);
+      const display = isUnknown ? "Unknown" : (stockLevel === 0 ? "OUT OF STOCK" : stockLevel);
+      return { style, display };
+    }
+
+    // variant "table" = desktop table badge; "card" = mobile card badge
+    function stockBadgeHtml(style, display, variant) {
+      const inner = `<span class="status-dot ${style.dot}"></span>${display}`;
+      return variant === "card"
+        ? `<span class="stock-badge ${style.bg}">${inner}</span>`
+        : `<span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium ${style.bg}">${inner}</span>`;
+    }
+
+    // One stock item rendered with the tracked design on both breakpoints:
+    // desktop = table-row layout (SKU | name | centered badge | ETA), mobile = mobile-card.
+    function stockItemHtml(sku, name, rawStock, eta) {
+      const { style, display } = computeStockDisplay(rawStock);
+      const etaText = eta && eta !== "—" ? eta : "—";
+      return `
+        <div class="hidden md:flex items-center gap-x-4 py-2 border-b border-gray-100">
+          <div class="font-mono text-xs text-gray-500 w-28 shrink-0 truncate">${escapeHtml(sku)}</div>
+          <div class="font-medium text-sm text-gray-900 min-w-0 flex-1 truncate">${escapeHtml(name)}</div>
+          <div class="w-40 shrink-0 text-center">${stockBadgeHtml(style, display, "table")}</div>
+          <div class="w-48 shrink-0 text-sm text-gray-600 truncate">${escapeHtml(etaText)}</div>
+        </div>
+        <div class="md:hidden mobile-card">
+          <div class="sku">${escapeHtml(sku)}</div>
+          <div class="product-name">${escapeHtml(name)}</div>
+          <div class="meta-row">
+            <div>${stockBadgeHtml(style, display, "card")}</div>
+            <div class="eta"><span class="text-gray-400">ETA:</span> ${escapeHtml(etaText)}</div>
+          </div>
+        </div>`;
+    }
+
     // Extract a YYYY-MM-DD style key from an ETA string for filtering.
     // Looks for patterns like 2026-08-09, 2026年8月9日, 9th Aug 2026, etc.
     function extractDateKey(etaText) {
@@ -615,18 +669,9 @@
           return;
         }
 
-        // Stock: prefer numeric stockLevel, fall back to status text
-        let stockDisplay, style;
-        const raw = item.stockLevel;
-        if (raw === null || raw === undefined) {
-          const statusText = item.stockLevelStatusDisplay || item.stockLevelStatus || "Unknown";
-          stockDisplay = statusText;
-          style = { bg: "stock-unknown", dot: "grey" };
-        } else {
-          const level = parseInt(raw);
-          stockDisplay = level === 0 ? "OUT OF STOCK" : level;
-          style = getStockClass(level);
-        }
+        // Unified with the tracked design: non-numeric stock renders as grey "Unknown"
+        const raw = (item.stockLevel === null || item.stockLevel === undefined) ? "—" : item.stockLevel;
+        const { display: stockDisplay } = computeStockDisplay(raw);
 
         // ETA: prefer shippingETA, fall back to backOrderMessage
         let eta = "—";
@@ -640,26 +685,7 @@
 
         lastLookupRows = [{ SKU: sku, "Product Name": name, "Stock Level": String(stockDisplay), "Shipping ETA": eta }];
 
-        resultEl.innerHTML = lookupExportButtons() + `
-          <div class="flex flex-col md:flex-row md:items-center gap-y-3 gap-x-6">
-            <div class="min-w-0">
-              <div class="font-mono text-xs text-gray-500">${sku}</div>
-              <div class="font-medium text-gray-900 text-sm mt-0.5">${name}</div>
-            </div>
-            <div class="flex items-center gap-x-6 md:ml-auto">
-              <div>
-                <div class="text-[10px] uppercase tracking-wide text-gray-400 mb-1">Stock Level</div>
-                <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium ${style.bg}">
-                  <span class="status-dot ${style.dot}"></span>
-                  ${stockDisplay}
-                </span>
-              </div>
-              <div>
-                <div class="text-[10px] uppercase tracking-wide text-gray-400 mb-1">Shipping ETA</div>
-                <span class="text-sm text-gray-700">${eta}</span>
-              </div>
-            </div>
-          </div>`;
+        resultEl.innerHTML = lookupExportButtons() + stockItemHtml(sku, name, raw, eta);
       } catch (error) {
         console.error("SKU lookup failed:", error);
         resultEl.innerHTML = `<div class="text-sm text-red-500">Lookup failed: ${error.message}. Check console for details.</div>`;
@@ -696,7 +722,7 @@
         lastLookupRows = [...ok, ...bad].map(r => r.error
           ? { SKU: r.sku, "Product Name": r.name, "Stock Level": `Error: ${r.error}`, "Shipping ETA": "—" }
           : { SKU: r.sku, "Product Name": r.name,
-              "Stock Level": (r.stock === null || r.stock === undefined || r.stock === "—" || isNaN(parseInt(r.stock))) ? "Unknown" : (parseInt(r.stock) === 0 ? "OUT OF STOCK" : String(parseInt(r.stock))),
+              "Stock Level": String(computeStockDisplay(r.stock).display),
               "Shipping ETA": r.eta || "—" });
         const truncated = totalMatches > items.length;
         const header = `<div class="text-xs text-gray-400 mb-3">${items.length}${truncated ? ` of ${totalMatches}` : ""} matches for "${escapeHtml(query)}"${truncated ? ` — <span class="text-gray-500">refine your search to narrow down</span>` : ""}</div>`;
@@ -710,29 +736,7 @@
               <div class="text-xs text-red-500 whitespace-nowrap">⚠️ ${r.error}</div>
             </div>`;
           }
-          const rawLvl = r.stock;
-          const lvl = parseInt(rawLvl);
-          let stockDisplay, style;
-          if (rawLvl === null || rawLvl === undefined || rawLvl === "—" || isNaN(lvl)) {
-            stockDisplay = "Unknown";
-            style = { bg: "stock-unknown", dot: "grey" };
-          } else {
-            stockDisplay = lvl === 0 ? "OUT OF STOCK" : lvl;
-            style = getStockClass(lvl);
-          }
-          return `<div class="flex flex-col md:flex-row md:items-center gap-y-1 gap-x-4 py-2 border-b border-gray-100 last:border-0">
-            <div class="min-w-0 flex-1">
-              <div class="text-sm text-gray-900">${escapeHtml(r.name)}</div>
-              <div class="text-[11px] font-mono text-gray-400">${escapeHtml(r.sku)}</div>
-            </div>
-            <div class="flex items-center gap-x-4 shrink-0">
-              <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium ${style.bg}">
-                <span class="status-dot ${style.dot}"></span>
-                ${stockDisplay}
-              </span>
-              <span class="text-xs text-gray-500 md:w-44 md:text-right">${escapeHtml(r.eta || "—")}</span>
-            </div>
-          </div>`;
+          return stockItemHtml(r.sku, r.name, r.stock, r.eta);
         };
         resultEl.innerHTML = lookupExportButtons() + header + ok.map(renderRow).join("") + bad.map(renderRow).join("");
       } catch (e) {
@@ -748,21 +752,12 @@
       tbody.innerHTML = "";
       products.forEach(product => {
         const stockInfo = stockMap[product.sku] || { stockLevel: "—", shippingETA: "—" };
-        const raw = stockInfo.stockLevel;
-        const isUnknown = (raw === "—" || raw === null || raw === undefined || isNaN(parseInt(raw)));
-        const stockLevel = isUnknown ? NaN : parseInt(raw);
-        const style = isUnknown ? { bg: "stock-unknown", dot: "grey" } : getStockClass(stockLevel);
-        const displayStock = isUnknown ? "Unknown" : (stockLevel === 0 ? "OUT OF STOCK" : stockLevel);
+        const { style, display: displayStock } = computeStockDisplay(stockInfo.stockLevel);
         const row = document.createElement("tr");
         row.innerHTML = `
           <td class="font-mono text-xs text-gray-500 freeze-col">${product.sku}</td>
           <td class="font-medium freeze-col-2">${product.name}</td>
-          <td class="text-center">
-            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium ${style.bg}">
-              <span class="status-dot ${style.dot}"></span>
-              ${displayStock}
-            </span>
-          </td>
+          <td class="text-center">${stockBadgeHtml(style, displayStock, "table")}</td>
           <td class="text-gray-600">${stockInfo.shippingETA || "—"}</td>
         `;
         tbody.appendChild(row);
@@ -776,11 +771,7 @@
 
       products.forEach(product => {
         const stockInfo = stockMap[product.sku] || { stockLevel: "—", shippingETA: "—" };
-        const raw = stockInfo.stockLevel;
-        const isUnknown = (raw === "—" || raw === null || raw === undefined || isNaN(parseInt(raw)));
-        const stockLevel = isUnknown ? NaN : parseInt(raw);
-        const style = isUnknown ? { bg: "stock-unknown", dot: "grey" } : getStockClass(stockLevel);
-        const displayStock = isUnknown ? "Unknown" : (stockLevel === 0 ? "OUT OF STOCK" : stockLevel);
+        const { style, display: displayStock } = computeStockDisplay(stockInfo.stockLevel);
         const etaText = stockInfo.shippingETA && stockInfo.shippingETA !== "—" ? stockInfo.shippingETA : "—";
 
         const card = document.createElement("div");
@@ -789,12 +780,7 @@
           <div class="sku">${product.sku}</div>
           <div class="product-name">${product.name}</div>
           <div class="meta-row">
-            <div>
-              <span class="stock-badge ${style.bg}">
-                <span class="status-dot ${style.dot}"></span>
-                ${displayStock}
-              </span>
-            </div>
+            <div>${stockBadgeHtml(style, displayStock, "card")}</div>
             <div class="eta">
               <span class="text-gray-400">ETA:</span> ${etaText}
             </div>
@@ -936,6 +922,15 @@
     async function refreshData() {
       if (!cachedProducts.length) return;
 
+      const refreshBtn = document.getElementById("refresh-btn");
+      const refreshIcon = document.getElementById("refresh-icon");
+      const refreshLabel = document.getElementById("refresh-label");
+      if (refreshBtn) {
+        refreshBtn.disabled = true;
+        if (refreshIcon) { refreshIcon.className = "spinner"; refreshIcon.textContent = ""; }
+        if (refreshLabel) refreshLabel.textContent = "Refreshing…";
+      }
+
       const tbody = document.getElementById("table-body");
       const mobileContainer = document.getElementById("mobile-cards");
 
@@ -969,6 +964,12 @@
         tbody.innerHTML = `<tr><td colspan="4" class="px-4 py-8 text-center text-red-500 text-sm">Refresh failed.</td></tr>`;
         if (mobileContainer) {
           mobileContainer.innerHTML = `<div class="px-4 py-8 text-center text-red-500 text-sm">Refresh failed.</div>`;
+        }
+      } finally {
+        if (refreshBtn) {
+          refreshBtn.disabled = false;
+          if (refreshIcon) { refreshIcon.className = ""; refreshIcon.textContent = "⟳"; }
+          if (refreshLabel) refreshLabel.textContent = "Refresh";
         }
       }
     }
