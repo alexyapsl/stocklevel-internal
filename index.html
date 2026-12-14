@@ -479,7 +479,7 @@
           <div class="sku">${escapeHtml(sku)}</div>
           <div class="product-name">${escapeHtml(name)}</div>
           <div class="meta-row">
-            <div>${stockBadgeHtml(style, display, "card")}</div>
+            <div class="eta"><span class="text-gray-400">Stock:</span> ${stockBadgeHtml(style, display, "card")}</div>
             <div class="eta"><span class="text-gray-400">ETA:</span> ${escapeHtml(etaText)}</div>
           </div>
         </div>`;
@@ -800,7 +800,9 @@
           <div class="sku">${product.sku}</div>
           <div class="product-name">${product.name}</div>
           <div class="meta-row">
-            <div>${stockBadgeHtml(style, displayStock, "card")}</div>
+            <div class="eta">
+              <span class="text-gray-400">Stock:</span> ${stockBadgeHtml(style, displayStock, "card")}
+            </div>
             <div class="eta">
               <span class="text-gray-400">ETA:</span> ${etaText}
             </div>
