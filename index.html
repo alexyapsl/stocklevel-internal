@@ -294,7 +294,9 @@
 
     async function loadSkuRef() {
       try {
-        const resp = await fetch(`${SKU_REF_URL}?t=${Date.now()}`, { cache: "no-cache" });
+        // NOTE: no ?t= cachebust here — sehk-magic 404s any URL with a query string.
+        // cache:"no-cache" headers still force a revalidation.
+        const resp = await fetch(SKU_REF_URL, { cache: "no-cache" });
         if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
         const rows = parseCsv(await resp.text());
 
