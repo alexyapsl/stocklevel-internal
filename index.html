@@ -12,11 +12,15 @@
     .stock-low { background-color: #dcfce7; color: #166534; }
     .stock-medium { background-color: #fef9c3; color: #713f12; }
     .stock-high { background-color: #fee2e2; color: #991b1b; }
+    .stock-normal { background-color: #ecfccb; color: #3f6212; }
+    .stock-limited { background-color: #ffedd5; color: #9a3412; }
     .stock-unknown { background-color: #f3f4f6; color: #4b5563; }
     .status-dot { display: inline-block; width: 10px; height: 10px; border-radius: 9999px; margin-right: 6px; }
     .status-dot.green { background-color: #22c55e; }
     .status-dot.yellow { background-color: #eab308; }
     .status-dot.red { background-color: #ef4444; }
+    .status-dot.lime { background-color: #84cc16; }
+    .status-dot.orange { background-color: #f97316; }
     .status-dot.grey { background-color: #9ca3af; }
     th, td { padding: 10px 14px; text-align: left; border-bottom: 1px solid #e5e7eb; }
     th { background-color: #f9fafb; font-weight: 600; color: #374151; }
@@ -152,39 +156,10 @@
       </div>
 
       <!-- Tracked products zone -->
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-2 px-1">
-        <h2 class="flex items-center gap-x-2 text-sm font-semibold text-gray-700">
-          <span>📋</span> Tracked Products
-          <span class="text-[11px] font-normal text-gray-400">your saved list — live stock</span>
-        </h2>
-        <div class="flex items-center gap-x-2">
-          <button onclick="refreshData()" id="refresh-btn"
-            class="px-3 py-1.5 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 rounded-xl text-xs font-medium flex items-center gap-x-2 transition-colors disabled:opacity-60">
-            <span id="refresh-icon">⟳</span>
-            <span id="refresh-label">Refresh</span>
-          </button>
-          <!-- Export Dropdown (tracked list only) -->
-          <div class="relative inline-block text-left">
-            <button onclick="toggleExportMenu(event)"
-              class="px-3 py-1.5 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 rounded-xl text-xs font-medium flex items-center gap-x-2 transition-colors">
-              <span>↓</span>
-              <span>Export</span>
-            </button>
-            <div id="export-menu" class="hidden absolute right-0 mt-2 w-44 bg-white border border-gray-200 rounded-xl shadow-lg z-50 py-1">
-              <button onclick="exportData('csv'); hideExportMenu()"
-                class="w-full px-4 py-2.5 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-x-2">
-                <span>📄</span>
-                <span>Download CSV</span>
-              </button>
-              <button onclick="exportData('xlsx'); hideExportMenu()"
-                class="w-full px-4 py-2.5 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-x-2">
-                <span>📈</span>
-                <span>Download Excel</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
+      <h2 class="flex items-center gap-x-2 text-sm font-semibold text-gray-700 mb-2 px-1">
+        <span>📋</span> Tracked Products
+        <span class="text-[11px] font-normal text-gray-400">your saved list — live stock</span>
+      </h2>
       <!-- Tracked zone panel -->
       <div class="bg-white border border-gray-200 rounded-2xl p-4 mb-6">
       <!-- Search + Filters -->
@@ -202,8 +177,9 @@
         <select id="filter-stock" onchange="applyFilters()"
           class="px-4 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
           <option value="">Stock: All</option>
-          <option value="in">In Stock (≥1)</option>
-          <option value="low">Low Stock (1-10)</option>
+          <option value="sufficient">Sufficient (&gt;10)</option>
+          <option value="normal">Normal (6-10)</option>
+          <option value="limited">Limited (1-5)</option>
           <option value="out">Out of Stock (0)</option>
         </select>
 
@@ -211,6 +187,34 @@
           class="px-4 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
           <option value="">ETA: All</option>
         </select>
+      </div>
+      <!-- Tracked list actions -->
+      <div class="flex justify-end items-center gap-x-2 mb-3">
+        <button onclick="refreshData()" id="refresh-btn"
+          class="px-3 py-1.5 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 rounded-xl text-xs font-medium flex items-center gap-x-2 transition-colors disabled:opacity-60">
+          <span id="refresh-icon">⟳</span>
+          <span id="refresh-label">Refresh</span>
+        </button>
+        <!-- Export Dropdown (tracked list only) -->
+        <div class="relative inline-block text-left">
+          <button onclick="toggleExportMenu(event)"
+            class="px-3 py-1.5 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 rounded-xl text-xs font-medium flex items-center gap-x-2 transition-colors">
+            <span>↓</span>
+            <span>Export</span>
+          </button>
+          <div id="export-menu" class="hidden absolute right-0 mt-2 w-44 bg-white border border-gray-200 rounded-xl shadow-lg z-50 py-1">
+            <button onclick="exportData('csv'); hideExportMenu()"
+              class="w-full px-4 py-2.5 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-x-2">
+              <span>📄</span>
+              <span>Download CSV</span>
+            </button>
+            <button onclick="exportData('xlsx'); hideExportMenu()"
+              class="w-full px-4 py-2.5 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-x-2">
+              <span>📈</span>
+              <span>Download Excel</span>
+            </button>
+          </div>
+        </div>
       </div>
 
       <!-- Table (desktop) -->
@@ -433,10 +437,13 @@
       });
     }
 
+    // Same grouping as external, but internal keeps exact numbers visible.
+    // >10 Sufficient (green) | 6-10 Normal (lime) | 1-5 Limited (orange) | <=0 Out of Stock (red)
     function getStockClass(stockLevel) {
-      if (stockLevel <= 5)  return { bg: "stock-high",   dot: "red" };
-      if (stockLevel <= 10) return { bg: "stock-medium", dot: "yellow" };
-      return { bg: "stock-low",    dot: "green" };
+      if (stockLevel <= 0)  return { bg: "stock-high",    dot: "red" };
+      if (stockLevel <= 5)  return { bg: "stock-limited", dot: "orange" };
+      if (stockLevel <= 10) return { bg: "stock-normal",  dot: "lime" };
+      return { bg: "stock-low", dot: "green" };
     }
 
     // Unified stock display shared by tracked table, mobile cards, and lookup results
@@ -444,7 +451,7 @@
       const isUnknown = (raw === "—" || raw === null || raw === undefined || isNaN(parseInt(raw)));
       const stockLevel = isUnknown ? NaN : parseInt(raw);
       const style = isUnknown ? { bg: "stock-unknown", dot: "grey" } : getStockClass(stockLevel);
-      const display = isUnknown ? "Unknown" : (stockLevel === 0 ? "OUT OF STOCK" : stockLevel);
+      const display = isUnknown ? "Unknown" : (stockLevel <= 0 ? "OUT OF STOCK" : stockLevel);
       return { style, display };
     }
 
@@ -823,8 +830,9 @@
           const info = cachedStockMap[p.sku];
           const rawLvl = info ? info.stockLevel : null;
           const level = (rawLvl === "—" || rawLvl === null || rawLvl === undefined) ? NaN : parseInt(rawLvl);
-          if (stockFilter === "in") return level >= 1;
-          if (stockFilter === "low") return level >= 1 && level <= 10;
+          if (stockFilter === "sufficient") return level > 10;
+          if (stockFilter === "normal") return level >= 6 && level <= 10;
+          if (stockFilter === "limited") return level >= 1 && level <= 5;
           if (stockFilter === "out") return level === 0;
           return true;
         });
@@ -1003,8 +1011,9 @@
           const info = cachedStockMap[p.sku];
           const rawLvl = info ? info.stockLevel : null;
           const level = (rawLvl === "—" || rawLvl === null || rawLvl === undefined) ? NaN : parseInt(rawLvl);
-          if (stockFilter === "in") return level >= 1;
-          if (stockFilter === "low") return level >= 1 && level <= 10;
+          if (stockFilter === "sufficient") return level > 10;
+          if (stockFilter === "normal") return level >= 6 && level <= 10;
+          if (stockFilter === "limited") return level >= 1 && level <= 5;
           if (stockFilter === "out") return level === 0;
           return true;
         });
