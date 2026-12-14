@@ -478,6 +478,17 @@
         </div>`;
     }
 
+    // Desktop column header for lookup results (matches the tracked table columns)
+    function lookupColumnHeaderHtml() {
+      return `
+        <div class="hidden md:flex items-center gap-x-4 py-2 border-b border-gray-200 text-xs font-semibold text-gray-500">
+          <div class="w-28 shrink-0">SKU</div>
+          <div class="min-w-0 flex-1">Product Name</div>
+          <div class="w-40 shrink-0 text-center">Stock Level</div>
+          <div class="w-48 shrink-0">Shipping ETA</div>
+        </div>`;
+    }
+
     // Extract a YYYY-MM-DD style key from an ETA string for filtering.
     // Looks for patterns like 2026-08-09, 2026年8月9日, 9th Aug 2026, etc.
     function extractDateKey(etaText) {
@@ -687,7 +698,7 @@
 
         lastLookupRows = [{ SKU: sku, "Product Name": name, "Stock Level": String(stockDisplay), "Shipping ETA": eta }];
 
-        resultEl.innerHTML = lookupExportButtons() + stockItemHtml(sku, name, raw, eta);
+        resultEl.innerHTML = lookupExportButtons() + lookupColumnHeaderHtml() + stockItemHtml(sku, name, raw, eta);
       } catch (error) {
         console.error("SKU lookup failed:", error);
         resultEl.innerHTML = `<div class="text-sm text-red-500">Lookup failed: ${error.message}. Check console for details.</div>`;
@@ -740,7 +751,7 @@
           }
           return stockItemHtml(r.sku, r.name, r.stock, r.eta);
         };
-        resultEl.innerHTML = lookupExportButtons() + header + ok.map(renderRow).join("") + bad.map(renderRow).join("");
+        resultEl.innerHTML = lookupExportButtons() + header + (ok.length ? lookupColumnHeaderHtml() : "") + ok.map(renderRow).join("") + bad.map(renderRow).join("");
       } catch (e) {
         resultEl.innerHTML = `<div class="text-sm text-red-500">Batch lookup failed: ${escapeHtml(e.message)}</div>`;
       } finally {
