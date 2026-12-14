@@ -463,36 +463,47 @@
         : `<span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium ${style.bg}">${inner}</span>`;
     }
 
-    // One stock item rendered with the tracked design on both breakpoints:
-    // desktop = table-row layout (SKU | name | centered badge | ETA), mobile = mobile-card.
-    function stockItemHtml(sku, name, rawStock, eta) {
+    // Desktop row for lookup results — identical cell markup to the tracked table (renderTable)
+    function stockItemRowHtml(sku, name, rawStock, eta) {
       const { style, display } = computeStockDisplay(rawStock);
       const etaText = eta && eta !== "—" ? eta : "—";
-      return `
-        <div class="hidden md:flex items-center gap-x-4 py-2 border-b border-gray-100">
-          <div class="font-mono text-xs text-gray-500 w-28 shrink-0 truncate">${escapeHtml(sku)}</div>
-          <div class="font-medium text-sm text-gray-900 min-w-0 flex-1 truncate">${escapeHtml(name)}</div>
-          <div class="w-40 shrink-0 text-center">${stockBadgeHtml(style, display, "table")}</div>
-          <div class="w-48 shrink-0 text-sm text-gray-600 truncate">${escapeHtml(etaText)}</div>
-        </div>
-        <div class="md:hidden mobile-card">
-          <div class="sku">${escapeHtml(sku)}</div>
-          <div class="product-name">${escapeHtml(name)}</div>
-          <div class="meta-row">
-            <div class="eta"><span class="text-gray-400">Stock:</span> ${stockBadgeHtml(style, display, "card")}</div>
-            <div class="eta"><span class="text-gray-400">ETA:</span> ${escapeHtml(etaText)}</div>
-          </div>
-        </div>`;
+      return `<tr>
+        <td class="font-mono text-xs text-gray-500">${escapeHtml(sku)}</td>
+        <td class="font-medium">${escapeHtml(name)}</td>
+        <td class="text-center">${stockBadgeHtml(style, display, "table")}</td>
+        <td class="text-gray-600">${escapeHtml(etaText)}</td>
+      </tr>`;
     }
 
-    // Desktop column header for lookup results (same styling as the tracked table header)
-    function lookupColumnHeaderHtml() {
+    // Mobile card for lookup results — identical markup to renderCards
+    function stockItemCardHtml(sku, name, rawStock, eta) {
+      const { style, display } = computeStockDisplay(rawStock);
+      const etaText = eta && eta !== "—" ? eta : "—";
+      return `<div class="mobile-card">
+        <div class="sku">${escapeHtml(sku)}</div>
+        <div class="product-name">${escapeHtml(name)}</div>
+        <div class="meta-row">
+          <div class="eta"><span class="text-gray-400">Stock:</span> ${stockBadgeHtml(style, display, "card")}</div>
+          <div class="eta"><span class="text-gray-400">ETA:</span> ${escapeHtml(etaText)}</div>
+        </div>
+      </div>`;
+    }
+
+    // Desktop lookup results as a real table — same classes as the tracked table container
+    function lookupTableHtml(bodyRowsHtml) {
       return `
-        <div class="hidden md:flex items-center gap-x-4 px-3.5 py-2.5 bg-gray-50 border-b border-gray-200 text-sm font-semibold text-gray-700">
-          <div class="w-28 shrink-0">SKU</div>
-          <div class="min-w-0 flex-1">Product Name</div>
-          <div class="w-40 shrink-0 text-center">Stock Level</div>
-          <div class="w-48 shrink-0">Shipping ETA</div>
+        <div class="table-container rounded-xl border border-gray-100 overflow-x-auto bg-white hidden md:block">
+          <table class="w-full min-w-[800px]">
+            <thead>
+              <tr>
+                <th class="w-28">SKU</th>
+                <th>Product Name</th>
+                <th class="w-40 text-center">Stock Level</th>
+                <th class="w-48">Shipping ETA</th>
+              </tr>
+            </thead>
+            <tbody class="text-sm text-gray-700">${bodyRowsHtml}</tbody>
+          </table>
         </div>`;
     }
 
@@ -705,7 +716,9 @@
 
         lastLookupRows = [{ SKU: sku, "Product Name": name, "Stock Level": String(stockDisplay), "Shipping ETA": eta }];
 
-        resultEl.innerHTML = lookupExportButtons() + lookupColumnHeaderHtml() + stockItemHtml(sku, name, raw, eta);
+        resultEl.innerHTML = lookupExportButtons()
+          + lookupTableHtml(stockItemRowHtml(sku, name, raw, eta))
+          + `<div class="md:hidden">${stockItemCardHtml(sku, name, raw, eta)}</div>`;
       } catch (error) {
         console.error("SKU lookup failed:", error);
         resultEl.innerHTML = `<div class="text-sm text-red-500">Lookup failed: ${error.message}. Check console for details.</div>`;
@@ -746,19 +759,22 @@
               "Shipping ETA": r.eta || "—" });
         const truncated = totalMatches > items.length;
         const header = `<div class="text-xs text-gray-400 mb-3">${items.length}${truncated ? ` of ${totalMatches}` : ""} matches for "${escapeHtml(query)}"${truncated ? ` — <span class="text-gray-500">refine your search to narrow down</span>` : ""}</div>`;
-        const renderRow = r => {
-          if (r.error) {
-            return `<div class="flex items-center gap-x-4 py-2 border-b border-gray-100 last:border-0 opacity-60">
+        const renderTableRow = r => r.error
+          ? `<tr class="opacity-60"><td class="font-mono text-xs text-gray-500">${escapeHtml(r.sku)}</td><td class="font-medium text-gray-500">${escapeHtml(r.name)}</td><td colspan="2" class="text-xs text-red-500">⚠️ ${escapeHtml(r.error)}</td></tr>`
+          : stockItemRowHtml(r.sku, r.name, r.stock, r.eta);
+        const renderMobileItem = r => r.error
+          ? `<div class="flex items-center gap-x-4 py-2 border-b border-gray-100 last:border-0 opacity-60">
               <div class="min-w-0 flex-1">
                 <div class="text-sm text-gray-500 truncate">${escapeHtml(r.name)}</div>
                 <div class="text-[11px] font-mono text-gray-400">${escapeHtml(r.sku)}</div>
               </div>
               <div class="text-xs text-red-500 whitespace-nowrap">⚠️ ${r.error}</div>
-            </div>`;
-          }
-          return stockItemHtml(r.sku, r.name, r.stock, r.eta);
-        };
-        resultEl.innerHTML = lookupExportButtons() + header + (ok.length ? lookupColumnHeaderHtml() : "") + ok.map(renderRow).join("") + bad.map(renderRow).join("");
+            </div>`
+          : stockItemCardHtml(r.sku, r.name, r.stock, r.eta);
+        const ordered = [...ok, ...bad];
+        resultEl.innerHTML = lookupExportButtons() + header
+          + lookupTableHtml(ordered.map(renderTableRow).join(""))
+          + `<div class="md:hidden">${ordered.map(renderMobileItem).join("")}</div>`;
       } catch (e) {
         resultEl.innerHTML = `<div class="text-sm text-red-500">Batch lookup failed: ${escapeHtml(e.message)}</div>`;
       } finally {
@@ -791,24 +807,7 @@
 
       products.forEach(product => {
         const stockInfo = stockMap[product.sku] || { stockLevel: "—", shippingETA: "—" };
-        const { style, display: displayStock } = computeStockDisplay(stockInfo.stockLevel);
-        const etaText = stockInfo.shippingETA && stockInfo.shippingETA !== "—" ? stockInfo.shippingETA : "—";
-
-        const card = document.createElement("div");
-        card.className = "mobile-card";
-        card.innerHTML = `
-          <div class="sku">${product.sku}</div>
-          <div class="product-name">${product.name}</div>
-          <div class="meta-row">
-            <div class="eta">
-              <span class="text-gray-400">Stock:</span> ${stockBadgeHtml(style, displayStock, "card")}
-            </div>
-            <div class="eta">
-              <span class="text-gray-400">ETA:</span> ${etaText}
-            </div>
-          </div>
-        `;
-        container.appendChild(card);
+        container.insertAdjacentHTML("beforeend", stockItemCardHtml(product.sku, product.name, stockInfo.stockLevel, stockInfo.shippingETA));
       });
     }
 
